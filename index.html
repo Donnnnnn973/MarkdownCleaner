@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Markdown Cleaner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-0: #0b0c10;
+      --bg-1: #15171d;
+      --bg-2: #1e2028;
+      --bg-3: #282b36;
+      --text-0: #f0f2f5;
+      --text-1: #c8cdd5;
+      --text-2: #8b93a5;
+      --accent: #5ee7df;
+      --accent-dim: rgba(94, 231, 223, 0.12);
+      --accent-glow: rgba(94, 231, 223, 0.35);
+      --danger: #ff6b6b;
+      --success: #51cf66;
+      --border: rgba(255,255,255,0.06);
+      --shadow: rgba(0,0,0,0.45);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --transition: 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    [data-theme="light"] {
+      --bg-0: #f6f7f9;
+      --bg-1: #ffffff;
+      --bg-2: #f0f1f5;
+      --bg-3: #e4e6ec;
+      --text-0: #1a1d26;
+      --text-1: #4a5060;
+      --text-2: #7a8295;
+      --accent: #0d9488;
+      --accent-dim: rgba(13, 148, 136, 0.10);
+      --accent-glow: rgba(13, 148, 136, 0.25);
+      --danger: #e03131;
+      --success: #2b8a3e;
+      --border: rgba(0,0,0,0.07);
+      --shadow: rgba(0,0,0,0.08);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-0);
+      color: var(--text-0);
+      overflow: hidden;
+      transition: background var(--transition), color var(--transition);
+    }
+
+    /* Ambient background */
+    .ambient {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .ambient::before, .ambient::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(100px);
+      opacity: 0.35;
+      animation: float 10s ease-in-out infinite alternate;
+    }
+    .ambient::before {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, var(--accent), transparent 70%);
+      top: -120px; left: -120px;
+      animation-delay: -2s;
+    }
+    .ambient::after {
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, var(--accent), transparent 70%);
+      bottom: -80px; right: -80px;
+      opacity: 0.22;
+      animation-delay: -5s;
+    }
+    @keyframes float {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(30px, -30px) scale(1.05); }
+    }
+
+    /* Layout */
+    .app {
+      position: relative;
+      z-index: 1;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 28px 32px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 38px; height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent), #3bc9db);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 16px var(--accent-glow);
+      transition: transform 0.3s ease;
+    }
+    .brand:hover .brand-icon { transform: rotate(-8deg) scale(1.05); }
+    .brand-icon svg { width: 20px; height: 20px; color: #fff; }
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+    }
+    .brand p {
+      font-size: 12px;
+      color: var(--text-2);
+      margin-top: 1px;
+      letter-spacing: 0.2px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 18px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-2);
+      color: var(--text-1);
+      transition: all var(--transition);
+      outline: none;
+      white-space: nowrap;
+    }
+    .btn:hover {
+      background: var(--bg-3);
+      transform: translateY(-1px);
+    }
+    .btn:active { transform: translateY(0); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #3bc9db);
+      color: #0b0c10;
+      border: none;
+      box-shadow: 0 4px 18px var(--accent-glow);
+    }
+    .btn-primary:hover {
+      box-shadow: 0 6px 24px var(--accent-glow);
+      filter: brightness(1.08);
+    }
+    .btn-ghost { background: transparent; }
+    .btn svg { width: 15px; height: 15px; }
+
+    /* Theme toggle */
+    .theme-toggle {
+      width: 36px; height: 36px;
+      border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-2);
+      color: var(--text-1);
+      transition: all var(--transition);
+    }
+    .theme-toggle:hover { background: var(--bg-3); }
+    .theme-toggle svg { width: 16px; height: 16px; }
+
+    /* Main area */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      min-height: 0;
+    }
+
+    /* Panel */
+    .panel {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 8px 32px var(--shadow);
+      overflow: hidden;
+      transition: background var(--transition), border-color var(--transition);
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(to bottom, rgba(255,255,255,0.02), transparent);
+    }
+    .panel-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-1);
+    }
+    .panel-title .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent-glow);
+    }
+    .panel-body {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+    }
+
+    /* Textarea */
+    textarea, .preview {
+      width: 100%;
+      height: 100%;
+      padding: 18px 20px;
+      border: none;
+      outline: none;
+      resize: none;
+      font-family: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+      font-size: 13.5px;
+      line-height: 1.75;
+      color: var(--text-0);
+      background: transparent;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      overflow-y: auto;
+    }
+    textarea::placeholder { color: var(--text-2); opacity: 0.6; }
+    textarea::-webkit-scrollbar, .preview::-webkit-scrollbar { width: 6px; }
+    textarea::-webkit-scrollbar-thumb, .preview::-webkit-scrollbar-thumb {
+      background: var(--bg-3);
+      border-radius: 3px;
+    }
+
+    .empty-state {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-2);
+      pointer-events: none;
+      opacity: 0.8;
+      transition: opacity var(--transition);
+    }
+    .empty-state.hidden { opacity: 0; }
+    .empty-state svg { width: 48px; height: 48px; margin-bottom: 16px; opacity: 0.4; }
+    .empty-state p { font-size: 14px; font-weight: 400; }
+    .empty-state span { font-size: 12px; margin-top: 6px; opacity: 0.7; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--bg-2);
+      color: var(--text-0);
+      padding: 12px 22px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 40px var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      transition: all 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 100;
+      pointer-events: none;
+    }
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+    .toast svg { width: 18px; height: 18px; color: var(--success); }
+
+    /* Stats bar */
+    .stats {
+      display: flex;
+      gap: 18px;
+      padding: 10px 18px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+    }
+    .stats span { display: flex; align-items: center; gap: 5px; }
+    .stats strong { color: var(--text-1); font-weight: 500; }
+
+    /* Responsive */
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+      .app { padding: 18px; }
+    }
+
+    /* Focus ring for accessibility */
+    textarea:focus { outline: none; }
+    .panel:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim), 0 8px 32px var(--shadow);
+    }
+
+    /* Animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .panel { animation: fadeIn 0.5s ease both; }
+    .panel:nth-child(2) { animation-delay: 0.1s; }
+  </style>
+</head>
+<body>
+  <div class="ambient"></div>
+
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+            <polyline points="10 9 9 9 8 9"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Markdown Cleaner</h1>
+          <p>粘贴即转换，纯净文本一键到手</p>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-ghost" id="clearBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          清空
+        </button>
+        <button class="btn btn-primary" id="copyBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          复制结果
+        </button>
+        <button class="theme-toggle" id="themeToggle" title="切换主题">
+          <svg id="moonIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="sunIcon" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><span class="dot"></span>原始 Markdown</div>
+          <span style="font-size:11px;color:var(--text-2)">支持 Ctrl+V 直接粘贴</span>
+        </div>
+        <div class="panel-body">
+          <textarea id="input" placeholder="在这里粘贴 Markdown 文本..."></textarea>
+          <div class="empty-state" id="inputEmpty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            <p>粘贴 Markdown 内容</p>
+            <span>自动去除格式并保留换行</span>
+          </div>
+        </div>
+        <div class="stats" id="inputStats"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><span class="dot" style="background:var(--success);box-shadow:0 0 8px rgba(81,207,102,0.35)"></span>纯净文本</div>
+          <span style="font-size:11px;color:var(--text-2)">已自动去除 Markdown 语法</span>
+        </div>
+        <div class="panel-body">
+          <div class="preview" id="output"></div>
+          <div class="empty-state" id="outputEmpty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <p>转换结果将显示在这里</p>
+            <span>所有 Markdown 标记都会被清理</span>
+          </div>
+        </div>
+        <div class="stats" id="outputStats"></div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    <span id="toastMsg">已复制到剪贴板</span>
+  </div>
+
+  <script>
+    const input = document.getElementById('input');
+    const output = document.getElementById('output');
+    const inputEmpty = document.getElementById('inputEmpty');
+    const outputEmpty = document.getElementById('outputEmpty');
+    const inputStats = document.getElementById('inputStats');
+    const outputStats = document.getElementById('outputStats');
+    const copyBtn = document.getElementById('copyBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const themeToggle = document.getElementById('themeToggle');
+    const toast = document.getElementById('toast');
+    const toastMsg = document.getElementById('toastMsg');
+
+    // Theme
+    const savedTheme = localStorage.getItem('mc-theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    updateThemeIcon(savedTheme);
+
+    themeToggle.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme') || 'dark';
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('mc-theme', next);
+      updateThemeIcon(next);
+    });
+
+    function updateThemeIcon(theme) {
+      document.getElementById('moonIcon').style.display = theme === 'dark' ? 'block' : 'none';
+      document.getElementById('sunIcon').style.display = theme === 'dark' ? 'none' : 'block';
+    }
+
+    // Conversion
+    function stripMarkdown(text) {
+      return text
+        // Code blocks
+        .replace(/```[\s\S]*?```/g, (m) => m.replace(/```/g, '').trim())
+        // Inline code
+        .replace(/`([^`]+)`/g, '$1')
+        // Headers
+        .replace(/^#{1,6}\s+/gm, '')
+        // Bold / Italic
+        .replace(/\*\*\*(.*?)\*\*\*/g, '$1')
+        .replace(/\*\*(.*?)\*\*/g, '$1')
+        .replace(/__(.*?)__/g, '$1')
+        .replace(/\*(.*?)\*/g, '$1')
+        .replace(/_(.*?)_/g, '$1')
+        // Links -> text (url)
+        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1 ($2)')
+        // Images -> alt text
+        .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
+        // Blockquotes
+        .replace(/^>\s?/gm, '')
+        // Horizontal rules
+        .replace(/^(---|___|\*\*\*)\s*$/gm, '')
+        // List markers
+        .replace(/^(\s*)[-*+]\s+/gm, '$1')
+        // Numbered lists
+        .replace(/^\s*\d+\.\s+/gm, '')
+        // Strikethrough
+        .replace(/~~(.*?)~~/g, '$1')
+        // HTML tags
+        .replace(/<[^>]+>/g, '')
+        // Excessive blank lines
+        .replace(/\n{3,}/g, '\n\n')
+        // Escape characters
+        .replace(/\\([\[*_`#>])/g, '$1')
+        .trim();
+    }
+
+    function update() {
+      const raw = input.value;
+      inputEmpty.classList.toggle('hidden', raw.length > 0);
+      inputStats.innerHTML = raw.length
+        ? `<span>字符 <strong>${raw.length.toLocaleString()}</strong></span><span>行 <strong>${raw.split('\n').length.toLocaleString()}</strong></span>`
+        : '';
+
+      if (!raw) {
+        output.textContent = '';
+        outputEmpty.classList.remove('hidden');
+        outputStats.innerHTML = '';
+        return;
+      }
+
+      const cleaned = stripMarkdown(raw);
+      output.textContent = cleaned;
+      outputEmpty.classList.add('hidden');
+      outputStats.innerHTML =
+        `<span>字符 <strong>${cleaned.length.toLocaleString()}</strong></span>` +
+        `<span>行 <strong>${cleaned.split('\n').length.toLocaleString()}</strong></span>` +
+        `<span style="color:var(--success)">已清理 <strong>${(raw.length - cleaned.length).toLocaleString()}</strong> 个标记字符</span>`;
+    }
+
+    input.addEventListener('input', update);
+
+    // Auto-focus & paste hint
+    input.addEventListener('paste', () => {
+      setTimeout(() => {
+        update();
+        showToast('已粘贴并转换');
+      }, 10);
+    });
+
+    // Copy
+    copyBtn.addEventListener('click', async () => {
+      const text = output.textContent;
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已复制到剪贴板');
+      } catch {
+        // Fallback
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('已复制到剪贴板');
+      }
+    });
+
+    // Clear
+    clearBtn.addEventListener('click', () => {
+      input.value = '';
+      update();
+      input.focus();
+    });
+
+    // Toast
+    let toastTimer;
+    function showToast(msg) {
+      toastMsg.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && document.activeElement !== input) {
+        e.preventDefault();
+        copyBtn.click();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && document.activeElement !== input) {
+        e.preventDefault();
+        input.focus();
+        input.select();
+      }
+    });
+
+    // Init
+    input.focus();
+  </script>
+</body>
+</html>
